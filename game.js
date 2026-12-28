@@ -45,6 +45,10 @@
 
   // ---------- messages and results ----------
   let toastT = 0;
+  // Marks the details that decide things: speeds, times, days, distances and amounts. Text that already has tags stays as it is.
+  const DAY = '(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day', NUM = '\\d+(?:[:.]\\d+)?', UNIT = 'km/h|minutes?|hours?|metres|tonnes|lanes|points?|months?|October';
+  const FACT = new RegExp(`${DAY}(?: to ${DAY})?|€\\d[\\d,.]*\\d|€\\d|\\b${NUM}(?: (?:to|and) ${NUM})?(?:(?: free)? (?:${UNIT})\\b)?|\\b(?:half an|an|one|two|three) hours?(?: and a half)?\\b|\\bzero\\b|\\bwalking pace\\b`, 'gi');
+  const facts = t => t.includes('<') ? t : t.replace(FACT, '<mark>$&</mark>');
   function toast(kind, title, txt, sec = 5) { const t = $('toast'); t.className = kind; t.innerHTML = `<b>${title}</b>${txt || ''}`; t.hidden = false; toastT = sec; }
   function flash() { const f = $('flash'); f.classList.remove('on'); f.offsetWidth; f.classList.add('on'); beep(900, .09, .05); }
   // st: ok, bad (a rule broken), note (no fine, worth knowing), miss (errand skipped)
@@ -63,14 +67,14 @@
   function signSeen(id) { if (!learn() || G.known[id]) return; G.known[id] = 1; const S = Signs.S[id]; card({ sign: id, title: S.en, de: S.de, txt: S.txt }); }
   function openCard() {
     const c = G.cards.shift(), k = $('card'), touch = document.body.classList.contains('touch'); G.busy = 1; cardAt = performance.now();
-    k.innerHTML = `<div class="${c.cls || ''}" tabindex="-1" role="dialog" aria-modal="true" aria-label="${c.title}">${c.html || (c.sign ? Signs.svg(c.sign) : '')}<div><h2>${c.title}</h2>${c.de ? `<i lang="de">${c.de}</i>` : ''}<p>${c.txt}</p>${c.cost ? `<strong>${c.cost}</strong>` : ''}${c.cls === 'bad' ? `<small>Fines so far: ${euro(fines())}</small>` : ''}</div><button class="go" id="cok">OK${touch ? '' : ', drive on <kbd>Space</kbd>'}</button></div>`;
+    k.innerHTML = `<div class="${c.cls || ''}" tabindex="-1" role="dialog" aria-modal="true" aria-label="${c.title}">${c.html || (c.sign ? Signs.svg(c.sign) : '')}<div><h2>${c.title}</h2>${c.de ? `<i lang="de">${c.de}</i>` : ''}<p>${facts(c.txt)}</p>${c.cost ? `<strong>${c.cost}</strong>` : ''}${c.cls === 'bad' ? `<small>Fines so far: ${euro(fines())}</small>` : ''}</div><button class="go" id="cok">OK${touch ? '' : ', drive on <kbd>Space</kbd>'}</button></div>`;
     k.hidden = false; k.firstChild.focus({ preventScroll: true }); $('cok').onclick = closeCard;
   }
   function closeCard() { if ($('card').hidden) return; $('card').hidden = true; G.busy = 0; if (G.cards.length) openCard(); }
   function ask(title, html, opts, sign) {
     return new Promise(done => {
       G.busy = 1; keys = {}; const a = $('ask');
-      a.innerHTML = `<div tabindex="-1" role="dialog" aria-modal="true" aria-label="${title}"><div class="q">${sign ? Signs.svg(sign) : ''}<div><h2>${title}</h2><p>${html}</p></div></div><div class="opts">${opts.map((o, i) => `<button data-i="${i}">${o}</button>`).join('')}</div></div>`; a.hidden = false;
+      a.innerHTML = `<div tabindex="-1" role="dialog" aria-modal="true" aria-label="${title}"><div class="q">${sign ? Signs.svg(sign) : ''}<div><h2>${title}</h2><p>${facts(html)}</p></div></div><div class="opts">${opts.map((o, i) => `<button data-i="${i}">${o}</button>`).join('')}</div></div>`; a.hidden = false;
       a.firstChild.focus({ preventScroll: true });
       a.onclick = e => { const b = e.target.closest('button'); if (!b) return; a.hidden = true; G.busy = 0; done(+b.dataset.i); };
     });
@@ -255,7 +259,7 @@
     for (const [id, s] of L.cards || []) if (g.s > s && g.s < s + 60) signSeen(id);
     const n = g.nav; if (n && !g.known['nav' + n.key]) {
       g.known['nav' + n.key] = 1; const way = { left: 'Left', ahead: 'Ahead', right: 'Right' };
-      card({ title: 'Which way?', html: `<div class="ways">${['left', 'ahead', 'right'].filter(k => n.opts[k]).map(k => { const id = n.opts[k].sign; if (id) g.known[id] = 1; return `<figure>${id ? Signs.svg(id) : '<u>No sign</u>'}<figcaption>${way[k]}</figcaption>${id ? `<b>${Signs.S[id].en}</b><p>${Signs.S[id].txt}</p>` : ''}</figure>`; }).join('')}</div>`,
+      card({ title: 'Which way?', html: `<div class="ways">${['left', 'ahead', 'right'].filter(k => n.opts[k]).map(k => { const id = n.opts[k].sign; if (id) g.known[id] = 1; return `<figure>${id ? Signs.svg(id) : '<u>No sign</u>'}<figcaption>${way[k]}</figcaption>${id ? `<b>${Signs.S[id].en}</b><p>${facts(Signs.S[id].txt)}</p>` : ''}</figure>`; }).join('')}</div>`,
         txt: `The sat-nav says ${{ left: 'turn left', ahead: 'straight on', right: 'turn right' }[n.nav]}. Is that allowed? ${document.body.classList.contains('touch') ? 'Choose with the arrows beside the speed' : 'Choose with the indicator: Q for left, E for right'}, or neither to go straight on.` });
     }
   }
@@ -376,7 +380,7 @@
     const marks = B.map((r, i) => { let [x, y] = spot(r.s); while (used.some(u => Math.hypot(u[0] - x, u[1] - y) < 33)) y += 33; used.push([x, y]); return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="17" fill="#c1121c" stroke="#fffdf6" stroke-width="3"/><text y="7" text-anchor="middle" font-size="20" font-weight="700" fill="#fff" font-family="Barlow Semi Condensed,Arial">${i + 1}</text></g>`; }).join(''), hh = Math.max(H, ...used.map(u => u[1] + 25));
     const place = (s, n) => { const [x, y] = spot(s); return `<text x="${clamp(x, 40, 960).toFixed(0)}" y="${(y - 20).toFixed(0)}" text-anchor="middle" font-size="19" font-family="Barlow Semi Condensed,Arial" font-weight="600">${n}</text>`; };
     const map = `<svg id="map" viewBox="0 0 1000 ${hh.toFixed(0)}" role="img" aria-label="Your route with each mistake marked"><path d="${line}" fill="none" stroke="#55575a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="${line}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="9 9"/>${place(L.start, 'Start')}${place(L.len, 'Ziel')}${marks}</svg>`;
-    const ev = (r, i) => `<div class="ev">${Signs.svg(r.sign)}<h3>${i === undefined ? '' : `<span class="n">${i + 1}</span>`}${r.t}</h3>${r.st === 'bad' ? `<strong>${euro(r.fine)}<small>${[r.pts && `${r.pts} point${r.pts > 1 ? 's' : ''}`, r.ban && `${r.ban}-month ban`].filter(Boolean).join(', ') || 'no points'}</small></strong>` : ''}<p>${r.what} ${r.rule || ''}</p></div>`;
+    const ev = (r, i) => `<div class="ev">${Signs.svg(r.sign)}<h3>${i === undefined ? '' : `<span class="n">${i + 1}</span>`}${r.t}</h3>${r.st === 'bad' ? `<strong>${euro(r.fine)}<small>${[r.pts && `${r.pts} point${r.pts > 1 ? 's' : ''}`, r.ban && `${r.ban}-month ban`].filter(Boolean).join(', ') || 'no points'}</small></strong>` : ''}<p>${facts(`${r.what} ${r.rule || ''}`)}</p></div>`;
     const nx = LIST[LIST.indexOf(L) + 1];
     $('report').innerHTML = `<div class="head"><div class="in"><h1>${title}</h1><p>Drive ${LIST.indexOf(L) + 1}, “${L.name}”: ${text}</p><div class="nums"><div><b>${euro(eur)}</b><span>in fines</span></div><div><b>${B.length}</b><span>${B.length === 1 ? 'rule' : 'rules'} broken</span></div><div><b>${pts}</b><span>${pts === 1 ? 'point' : 'points'} in Flensburg</span></div><div><b>${ban ? ban + (ban > 1 ? ' months' : ' month') : 'None'}</b><span>driving ban</span></div></div></div></div>
       <div class="in">${map}${B.length ? `<h2>What it cost you</h2>${B.map(ev).join('')}` : ''}${nt.length ? `<h2>Worth knowing, no fine</h2>${nt.map(r => ev(r)).join('')}` : ''}${ok.length ? `<h2>What you got right</h2><div class="good">${ok.map(r => ev(r)).join('')}</div>` : ''}</div>
@@ -406,7 +410,7 @@
     ['Who beats whom?', [['cop', 'First, a police officer', 'Beats everything.'], ['light', 'Second, traffic lights', 'They beat signs. Lights off, or flashing yellow? Follow the signs.'], ['give', 'Third, signs', 'They beat the basic rule.'], ['right', 'Last, the basic rule', 'Nothing there? The car from the right goes first.']]]];
   const WORDS = [['werktags', 'Monday to Saturday'], ['frei', 'allowed, exempt'], ['Anlieger frei', 'residents and their visitors'], ['Bewohner', 'residents with a permit'], ['Parkschein', 'parking ticket, you pay'], ['Parkscheibe', 'parking disc, free'], ['Lieferverkehr', 'deliveries'], ['ausgenommen', 'except'], ['nur', 'only'], ['bei Nässe', 'when the road is wet'], ['Anfang / Ende', 'start / end'], ['Std. / h', 'hours / o’clock']];
   function booklet() {
-    const page = (t, body, cls = '') => `<section class="${cls}" aria-label="${t}"><h2>${t}</h2>${body}</section>`, item = (id, t, de, x, dr) => `<li>${Signs.svg(id)}<div><b>${t}</b>${de ? `<i lang="de">${de}</i>` : ''}<p>${x}</p>${dr ? `<small>${dr}</small>` : ''}</div></li>`;
+    const page = (t, body, cls = '') => `<section class="${cls}" aria-label="${t}"><h2>${t}</h2>${body}</section>`, item = (id, t, de, x, dr) => `<li>${Signs.svg(id)}<div><b>${t}</b>${de ? `<i lang="de">${de}</i>` : ''}<p>${facts(x)}</p>${dr ? `<small>${dr}</small>` : ''}</div></li>`;
     const pages = [page('Your sign booklet', `<p class="lead">These are the signs and rules you need, with what they mean. Leaf through them first.</p><p class="lead"><strong>You don’t have to learn them by heart.</strong> You will meet every one of them on the road and learn it by driving. Each sign says in which drive you will come across it.</p><div class="fan">${['prio', 'stop', 'z30', 'no2', 'auto'].map(k => Signs.svg(k)).join('')}</div>`, 'cover'),
       ...RULES.map(([t, r]) => page(t, `<ul>${r.map(([id, a, b]) => item(id, a, '', b)).join('')}</ul>`)),
       ...BOOK.map(([t, ids]) => page(t, `<ul>${ids.map(id => { const S = Signs.S[id], w = where(id); return item(id, S.en, S.de, S.txt, `You’ll meet it in ${w.length > 1 ? 'drives' : 'drive'} ${w.join(' and ')}`); }).join('')}</ul>`)),
