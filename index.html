@@ -31,6 +31,9 @@ kbd{font:700 14px var(--d);border:1.5px solid var(--k);border-radius:4px;padding
 
 #hud>*{position:fixed}
 #left{left:14px;top:14px;width:min(330px,calc(100% - 170px));display:grid;gap:8px;justify-items:start}
+#fines{background:var(--k);color:#fff;border-radius:10px;padding:5px 14px;display:flex;gap:9px;align-items:baseline;box-shadow:0 3px 12px #0003;font:600 16px var(--d)}#fines b{font-size:25px;line-height:1.15}#fines i{font-style:normal;font-size:19px;color:var(--y);display:none}
+#fines.some{background:var(--r)}#fines.up{animation:charge .45s}#fines.up i{display:inline;animation:gone 2.5s forwards}@keyframes charge{40%{scale:1.18}}@keyframes gone{80%{opacity:1}to{opacity:0;visibility:hidden}}
+@media(min-width:900px){#fines{position:fixed;top:14px;left:50%;translate:-50%}}
 #task{background:var(--w);border-radius:10px;padding:9px 14px;box-shadow:0 3px 12px #0003}
 #task b{display:block;font-size:20px;line-height:1.15}
 #task span{font-size:15px;line-height:1.35;display:block}
@@ -76,6 +79,7 @@ body.touch #tools{top:auto;bottom:112px}body.touch #act{bottom:172px}body.touch 
 #card>.bad{border-color:var(--r)}#card>.note,#card>.miss{border-color:var(--b)}
 #card>div>svg{width:auto;height:auto;max-width:190px;max-height:min(40vh,290px)}
 #card h2{font-size:32px;line-height:1.08}#card i{font-style:normal;color:#5a564b}#card p{font-size:19px;line-height:1.4;margin-top:6px}#card strong{display:block;font-size:26px;color:var(--r);margin-top:8px}
+#card small{display:block;font-size:16px;color:#5a564b;margin-top:4px}
 #card .go{width:100%;font-size:21px;min-height:54px}#card kbd{color:var(--k);margin-left:8px;font-size:15px}
 #card .ways{display:flex;gap:14px;justify-content:center;align-items:start;width:100%}#card figure{margin:0;flex:1;display:grid;justify-items:center;gap:5px}#card figure svg{width:min(100%,96px);height:auto;max-height:170px}#card figcaption{font:700 17px var(--d);background:var(--k);color:#fff;border-radius:6px;padding:1px 12px}#card figure b{font-size:17px;line-height:1.15}#card figure p{font-size:15px;line-height:1.3;margin:0}#card u{text-decoration:none;border:2px dashed #aaa48f;border-radius:8px;padding:26px 6px;width:min(100%,96px);font-size:15px}
 @media(max-width:620px){#card>div{padding:16px;gap:12px}#card h2{font-size:27px}#card p{font-size:17px}#card figure p{font-size:14px}#card .ways{gap:8px}}
@@ -122,7 +126,7 @@ body.touch #tools{top:auto;bottom:112px}body.touch #act{bottom:172px}body.touch 
 </style></head><body>
 <canvas id="c" aria-label="View of the road from behind your car"></canvas>
 <div id="hud" hidden>
-  <div id="left"><div id="task"></div><div id="toast" role="status" hidden></div></div>
+  <div id="left"><div id="fines"></div><div id="task"></div><div id="toast" role="status" hidden></div></div>
   <div id="close" hidden></div>
   <div id="dash"><button id="il" aria-label="Indicate left">◄</button><div id="speed">0</div><div><small>km/h</small><b id="gear">D</b></div><div id="lim" hidden></div><div id="clockbox"><small id="day"></small><b id="clock">7:50</b></div><button id="ir" aria-label="Indicate right">►</button></div>
   <button id="act" hidden></button>
