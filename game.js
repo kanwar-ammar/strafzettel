@@ -58,11 +58,12 @@
 
   // Learn mode stops the game for every new sign and instruction. Cards wait in a queue and open one by one.
   // Held keys stay held, so the car carries on at the same speed.
+  let cardAt = 0;
   function card(c) { if (learn() && G.on) G.cards.push(c); }
   function signSeen(id) { if (!learn() || G.known[id]) return; G.known[id] = 1; const S = Signs.S[id]; card({ sign: id, title: S.en, de: S.de, txt: S.txt }); }
   function openCard() {
-    const c = G.cards.shift(), k = $('card'); G.busy = 1;
-    k.innerHTML = `<div class="${c.cls || ''}" tabindex="-1" role="dialog" aria-modal="true" aria-label="${c.title}">${c.html || (c.sign ? Signs.svg(c.sign) : '')}<div><h2>${c.title}</h2>${c.de ? `<i lang="de">${c.de}</i>` : ''}<p>${c.txt}</p>${c.cost ? `<strong>${c.cost}</strong>` : ''}</div><button class="go" id="cok">OK</button></div>`;
+    const c = G.cards.shift(), k = $('card'), touch = document.body.classList.contains('touch'); G.busy = 1; cardAt = performance.now();
+    k.innerHTML = `<div class="${c.cls || ''}" tabindex="-1" role="dialog" aria-modal="true" aria-label="${c.title}">${c.html || (c.sign ? Signs.svg(c.sign) : '')}<div><h2>${c.title}</h2>${c.de ? `<i lang="de">${c.de}</i>` : ''}<p>${c.txt}</p>${c.cost ? `<strong>${c.cost}</strong>` : ''}</div><button class="go" id="cok">OK${touch ? '' : ', drive on <kbd>Space</kbd>'}</button></div>`;
     k.hidden = false; k.firstChild.focus({ preventScroll: true }); $('cok').onclick = closeCard;
   }
   function closeCard() { if ($('card').hidden) return; $('card').hidden = true; G.busy = 0; if (G.cards.length) openCard(); }
@@ -414,7 +415,11 @@
   const pause = p => { paused = p; $('bpause').textContent = p ? 'Go on' : 'Pause'; if (p) toast('', 'Paused', 'Press P or the button to go on.', 1e9); else $('toast').hidden = true; };
   const blink = d => { if (!G.on) return; G.ind = G.ind === d ? 0 : d; G.indT = 0; beep(1200, .03, .03); };
   addEventListener('keydown', e => {
-    if (!$('card').hidden) { if (MAP[e.code]) keys[MAP[e.code]] = 1; e.preventDefault(); return; }
+    if (!$('card').hidden) {
+      if (['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); if (!e.repeat && performance.now() - cardAt > 250) closeCard(); }
+      else if (MAP[e.code]) { keys[MAP[e.code]] = 1; e.preventDefault(); }
+      return;
+    }
     if (!G.on || G.busy) return; const k = MAP[e.code]; if (k) { keys[k] = 1; e.preventDefault(); return; } if (e.repeat) return;
     if (e.code === 'Enter') { const a = G.park?.act(); if (a) { e.preventDefault(); a[1](); } } if (e.code === 'KeyF') readPhone(); if (e.code === 'KeyC') $('bcam').click(); if (e.code === 'KeyP') pause(!paused); if (e.code === 'KeyQ') blink(-1); if (e.code === 'KeyE') blink(1);
   });
