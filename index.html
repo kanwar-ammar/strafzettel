@@ -71,6 +71,15 @@ body.touch #tools{top:auto;bottom:112px}body.touch #act{bottom:172px}body.touch 
 #ask>div{background:var(--w);border-radius:14px;padding:22px;width:min(460px,100%);display:grid;gap:12px}
 #ask>div:focus{outline:0}#ask h2{font-size:28px;line-height:1.1}#ask .opts{display:grid;gap:8px}#ask .opts button{text-align:left}
 
+#card{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow:auto}
+#card>div{background:var(--w);border-radius:16px;padding:24px;width:min(520px,100%);display:grid;gap:16px;justify-items:center;text-align:center;border:4px solid var(--w)}#card>div:focus{outline:0}
+#card>.bad{border-color:var(--r)}#card>.note,#card>.miss{border-color:var(--b)}
+#card>div>svg{width:auto;height:auto;max-width:190px;max-height:min(40vh,290px)}
+#card h2{font-size:32px;line-height:1.08}#card i{font-style:normal;color:#5a564b}#card p{font-size:19px;line-height:1.4;margin-top:6px}#card strong{display:block;font-size:26px;color:var(--r);margin-top:8px}
+#card .go{width:100%;font-size:21px;min-height:54px}
+#card .ways{display:flex;gap:14px;justify-content:center;align-items:start;width:100%}#card figure{margin:0;flex:1;display:grid;justify-items:center;gap:5px}#card figure svg{width:min(100%,96px);height:auto;max-height:170px}#card figcaption{font:700 17px var(--d);background:var(--k);color:#fff;border-radius:6px;padding:1px 12px}#card figure b{font-size:17px;line-height:1.15}#card figure p{font-size:15px;line-height:1.3;margin:0}#card u{text-decoration:none;border:2px dashed #aaa48f;border-radius:8px;padding:26px 6px;width:min(100%,96px);font-size:15px}
+@media(max-width:620px){#card>div{padding:16px;gap:12px}#card h2{font-size:27px}#card p{font-size:17px}#card figure p{font-size:14px}#card .ways{gap:8px}}
+
 #report{position:fixed;inset:0;overflow:auto;background:var(--w)}
 .head{background:var(--y);border-bottom:4px solid var(--k)}
 .in{max-width:1060px;margin:auto;padding:26px 20px}
@@ -126,7 +135,7 @@ body.touch #tools{top:auto;bottom:112px}body.touch #act{bottom:172px}body.touch 
   <h1>Strafzettel</h1>
   <p>Drive through Germany and follow the signs. There are five short drives. At the end of each, a report tells you what your mistakes would have cost.</p>
   <div class="modes">
-    <button id="mlearn" class="go" disabled>Learn<small>Starts with a booklet of all the signs. Then each one is explained again on the road.</small></button>
+    <button id="mlearn" class="go" disabled>Learn<small>Starts with a booklet of all the signs. On the road, the game stops at each new sign to explain it.</small></button>
     <button id="mtest" disabled>Test<small>No explanations and no limit on the dashboard. Everything comes out in the report.</small></button>
   </div>
   <p class="keys"><span><kbd>↑</kbd> gas</span><span><kbd>↓</kbd> brake, hold to reverse</span><span><kbd>←</kbd> <kbd>→</kbd> steer</span><span><kbd>Q</kbd> <kbd>E</kbd> indicate</span><span><kbd>Enter</kbd> park</span></p>
@@ -134,6 +143,7 @@ body.touch #tools{top:auto;bottom:112px}body.touch #act{bottom:172px}body.touch 
 </div></div>
 <div id="book" hidden></div>
 <div id="menu" hidden></div>
+<div id="card" hidden></div>
 <div id="ask" hidden></div>
 <div id="report" hidden></div>
 <div id="black"></div>

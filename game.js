@@ -33,7 +33,7 @@
   }
   function reset(level, on) {
     if (L !== level) load(level); else { acts.forEach(a => a.drop?.()); }
-    G = { on, s: L.start, d: 1.85, v: 0, yaw: 0, steer: 0, ind: 0, indT: 0, t: 0, res: {}, peak: {}, warned: {}, seen: {}, clk: L.clock, clkS: L.start, day: L.day, revHold: 0, busy: 0, over: 0, phone: 0, blocks: [], lo: -2.4, hi: 2.4, crawl: 0 };
+    G = { on, s: L.start, d: 1.85, v: 0, yaw: 0, steer: 0, ind: 0, indT: 0, t: 0, res: {}, peak: {}, warned: {}, seen: {}, clk: L.clock, clkS: L.start, day: L.day, revHold: 0, busy: 0, over: 0, phone: 0, cards: [], known: {}, blocks: [], lo: -2.4, hi: 2.4, crawl: 0 };
     acts = L.sits.map(c => { const a = KIND[c.t](c); a.c = c; return a; });
     traffic.forEach(t => t.s = -999); camPos = null; wx = '';
   }
@@ -52,8 +52,20 @@
     if (G.res[c.key]) return;
     G.res[c.key] = { st, sign: c.sign, t, what, rule, fine, pts, ban, s: G.s };
     if (st === 'bad') flash();
-    if (learn() || st === 'miss') toast(st, t, `${what} ${rule || ''}`, st === 'ok' ? 3.5 : 7);
+    if (learn() && st !== 'ok') card({ sign: c.sign, title: t, txt: `${what} ${rule || ''}`, cls: st, cost: st === 'bad' ? `${euro(fine)}${pts ? `, ${pts} point${pts > 1 ? 's' : ''}` : ''}${ban ? `, ${ban}-month driving ban` : ''}` : '' });
+    else if (learn() || st === 'miss') toast(st, t, what, 3.5);
   }
+
+  // Learn mode stops the game for every new sign and instruction. Cards wait in a queue and open one by one.
+  // Held keys stay held, so the car carries on at the same speed.
+  function card(c) { if (learn() && G.on) G.cards.push(c); }
+  function signSeen(id) { if (!learn() || G.known[id]) return; G.known[id] = 1; const S = Signs.S[id]; card({ sign: id, title: S.en, de: S.de, txt: S.txt }); }
+  function openCard() {
+    const c = G.cards.shift(), k = $('card'); G.busy = 1;
+    k.innerHTML = `<div class="${c.cls || ''}" tabindex="-1" role="dialog" aria-modal="true" aria-label="${c.title}">${c.html || (c.sign ? Signs.svg(c.sign) : '')}<div><h2>${c.title}</h2>${c.de ? `<i lang="de">${c.de}</i>` : ''}<p>${c.txt}</p>${c.cost ? `<strong>${c.cost}</strong>` : ''}</div><button class="go" id="cok">OK</button></div>`;
+    k.hidden = false; k.firstChild.focus({ preventScroll: true }); $('cok').onclick = closeCard;
+  }
+  function closeCard() { if ($('card').hidden) return; $('card').hidden = true; G.busy = 0; if (G.cards.length) openCard(); }
   function ask(title, html, opts, sign) {
     return new Promise(done => {
       G.busy = 1; keys = {}; const a = $('ask');
@@ -84,7 +96,7 @@
   const passedFull = (a, gap) => { if (Math.abs(G.v) < .12 && gap > -.8 && gap < 6) a.full = 1; };
 
   const KIND = {
-    tip: c => ({ step() { if (learn() && G.s > c.s && !this.x) { this.x = 1; toast('', c.title, c.txt, 5); } } }),
+    tip: c => ({ step() { if (learn() && G.s > c.s && !this.x) { this.x = 1; card({ sign: c.sign, title: c.title, txt: c.txt }); } } }),
 
     // Someone with the right of way. They wait until you give way, then cross.
     yield(c) {
@@ -222,6 +234,7 @@
     park(c) {
       const a = { zone: () => c.zones.filter(z => G.s >= z.a).pop() || c.zones[0], step() {
         if (c.set && !a.set && G.s > c.a - 62) { a.set = 1; G.day = c.set[0]; setClock(c.set[1]); keys = {}; G.v = Math.min(G.v, 12); black(c.set[0] + ', ' + hm(c.set[1]), 1300); }
+        if (!a.told && G.s > c.a - 60) { a.told = 1; card({ title: c.task[0], txt: `${c.task[1]} Steer to the kerb on the right, stop, and ${document.body.classList.contains('touch') ? 'tap the yellow button' : 'press Enter'}. Read the signs first. ${G.intro || ''}` }); G.intro = ''; }
         G.park = !a.x && G.s > c.a - 62 && G.s < c.b + 6 ? a : G.park === a ? null : G.park;
         if (!a.x && G.s > c.b + 6) { a.x = 1; result('miss', c, c.miss); }
       }, lims: () => G.s > c.a + 3 && G.s < c.b - 2 && !L.parked.some(p => Math.abs(p - G.s) < 4.7) ? [-2.4, 5.05] : null,
@@ -234,10 +247,23 @@
     }
   };
 
+  // Which cards are due: signs coming up, things without a post of their own, and junctions where you choose.
+  function teach() {
+    const g = G, reach = Math.max(34, g.v * 2.4);
+    for (const x of town.signs) if (x.s > g.s - 1 && x.s - g.s < reach) signSeen(x.id);
+    for (const [id, s] of L.cards || []) if (g.s > s && g.s < s + 60) signSeen(id);
+    const n = g.nav; if (n && !g.known['nav' + n.key]) {
+      g.known['nav' + n.key] = 1; const way = { left: 'Left', ahead: 'Ahead', right: 'Right' };
+      card({ title: 'Which way?', html: `<div class="ways">${['left', 'ahead', 'right'].filter(k => n.opts[k]).map(k => { const id = n.opts[k].sign; if (id) g.known[id] = 1; return `<figure>${id ? Signs.svg(id) : '<u>No sign</u>'}<figcaption>${way[k]}</figcaption>${id ? `<b>${Signs.S[id].en}</b><p>${Signs.S[id].txt}</p>` : ''}</figure>`; }).join('')}</div>`,
+        txt: `The sat-nav says ${{ left: 'turn left', ahead: 'straight on', right: 'turn right' }[n.nav]}. Is that allowed? ${document.body.classList.contains('touch') ? 'Choose with the arrows beside the speed' : 'Choose with the indicator: Q for left, E for right'}, or neither to go straight on.` });
+    }
+  }
+
   // ---------- simulation ----------
   function step(dt) {
     const g = G; g.t += dt;
     for (let i = 0; i < acts.length; i++) { if (!i) g.blocks = []; acts[i].step?.(dt); if (g.busy) return; }
+    if (learn()) teach();
     const gas = keys.up, brk = keys.down;
     if (gas) g.v += (g.v < 0 ? 7 : 5.2 * (1 - Math.max(0, g.v) / 56)) * dt;
     else if (!brk) g.v -= Math.sign(g.v) * Math.min(Math.abs(g.v), (g.v > 2.2 ? .9 : .25) * dt);
@@ -261,7 +287,7 @@
     if (lim.max > 900) g.free = Math.max(g.free || 0, kmh);
     else if (lim === prev) {
       const net = Math.floor(kmh - (lim.max > 97 ? Math.max(3, kmh * .03) : 3) - lim.max + 1e-6);
-      if (net >= 1) { if (!g.peak[lim.key] || net > g.peak[lim.key].net) g.peak[lim.key] = { net, kmh: Math.round(kmh), s: g.s, max: lim.max, town: lim.town }; g.over += dt; if (!g.warned[lim.key] && g.over > .5) { g.warned[lim.key] = 1; flash(); if (learn()) toast('bad', `Too fast: ${Math.round(kmh)} km/h`, S.rule); } } else g.over = 0;
+      if (net >= 1) { if (!g.peak[lim.key] || net > g.peak[lim.key].net) g.peak[lim.key] = { net, kmh: Math.round(kmh), s: g.s, max: lim.max, town: lim.town }; g.over += dt; if (!g.warned[lim.key] && g.over > .5) { g.warned[lim.key] = 1; flash(); card({ sign: S.sign, title: `Too fast: ${Math.round(kmh)} km/h`, txt: S.rule, cls: 'bad' }); } } else g.over = 0;
     }
 
     // oncoming traffic
@@ -322,7 +348,7 @@
   const store = { get() { try { return JSON.parse(localStorage.getItem('strafzettel') || '{}'); } catch { return {}; } }, set(v) { try { localStorage.setItem('strafzettel', JSON.stringify(v)); } catch { } } };
   const euro = n => '€' + n.toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0 });
   function finish() {
-    if (!G.on) return; phone(0); acts.forEach(a => a.atEnd?.()); G.on = 0; $('toast').hidden = true;
+    if (!G.on) return; phone(0); acts.forEach(a => a.atEnd?.()); G.on = 0; G.cards = []; $('toast').hidden = true;
     for (const k in G.seen) { const S = SPEED[k], p = G.peak[k]; if (!S) continue;
       if (!p) { G.res['v' + k] = { st: 'ok', sign: S.sign, t: S.t, what: S.ok, s: 0 }; continue; }
       let [, fine, pts, ban] = (p.town ? TOWN : COUNTRY).find(r => p.net <= r[0]); if (S.fog) { fine = Math.max(80, fine); pts = Math.max(1, pts); }
@@ -388,6 +414,7 @@
   const pause = p => { paused = p; $('bpause').textContent = p ? 'Go on' : 'Pause'; if (p) toast('', 'Paused', 'Press P or the button to go on.', 1e9); else $('toast').hidden = true; };
   const blink = d => { if (!G.on) return; G.ind = G.ind === d ? 0 : d; G.indT = 0; beep(1200, .03, .03); };
   addEventListener('keydown', e => {
+    if (!$('card').hidden) { if (MAP[e.code]) keys[MAP[e.code]] = 1; e.preventDefault(); return; }
     if (!G.on || G.busy) return; const k = MAP[e.code]; if (k) { keys[k] = 1; e.preventDefault(); return; } if (e.repeat) return;
     if (e.code === 'Enter') { const a = G.park?.act(); if (a) { e.preventDefault(); a[1](); } } if (e.code === 'KeyF') readPhone(); if (e.code === 'KeyC') $('bcam').click(); if (e.code === 'KeyP') pause(!paused); if (e.code === 'KeyQ') blink(-1); if (e.code === 'KeyE') blink(1);
   });
@@ -399,13 +426,16 @@
   tool('bcam', () => { camMode ^= 1; camPos = null; }); tool('bsnd', () => { sound = !sound; audio(); ac?.resume?.(); $('bsnd').textContent = sound ? 'Sound on' : 'Sound off'; }); tool('bpause', () => pause(!paused)); tool('bquit', () => { G.on = 0; phone(0); menu(); }); tool('il', () => blink(-1)); tool('ir', () => blink(1));
   $('pr').onclick = readPhone; $('pn').onclick = noPhone;
 
-  function begin(i, m) { if (m) mode = m; reset(LIST[i], 1); keys = {}; pause(false); shown = '-'; shownTask = ''; phone(0); show('hud'); document.activeElement?.blur?.(); }
+  function begin(i, m) { if (m) mode = m; reset(LIST[i], 1); keys = {}; pause(false); shown = '-'; shownTask = ''; phone(0); $('card').hidden = true; show('hud'); document.activeElement?.blur?.();
+    const t = L.tasks[0], how = `${document.body.classList.contains('touch') ? 'Use the round buttons to drive.' : 'Drive with the arrow keys.'} The game stops at every new sign so you can read it.`;
+    if (t[0] < 9999) card({ title: t[1], txt: `${t[2]} ${how}` }); else G.intro = how; } // a drive without a first task says it on its first parking card
   $('mlearn').onclick = () => { mode = 'learn'; booklet(); }; $('mtest').onclick = () => { mode = 'test'; menu(); };
 
   // ---------- loop ----------
   function tick(dt) {
-    if (G.on && !G.busy && !paused) { for (let r = dt; r > 1e-6 && G.on && !G.busy; r -= 1 / 60) step(Math.min(r, 1 / 60)); if ((toastT -= dt) < 0) $('toast').hidden = true; }
+    if (G.on && !G.busy && !paused) { for (let r = dt; r > 1e-6 && G.on && !G.busy && !G.cards.length; r -= 1 / 60) step(Math.min(r, 1 / 60)); if ((toastT -= dt) < 0) $('toast').hidden = true; }
     if (G.on) hud();
+    if (G.on && G.cards.length && !G.busy && !paused) openCard();
   }
   let then = 0, idle = 0;
   function frame(now) {

@@ -29,9 +29,10 @@ const Levels = (() => {
     oncoming: [[60, 760], [2110, 2600]],
     signs: [['l70', 262], ['e70', 462], ['noover', 500], ['eover', 700], ['town', 775], ['zebra', 855], ['no1', 940], ['no2', 985], ['disc', 1034], ['z30', 1390], ['play', 1588], ['eplay', 1656], ['ez30', 1732], ['stop', 1821], ['stopno', 1880], ['no2', 1935], ['etown', 2094]],
     limits: [{ to: 262, max: 100, key: 'country' }, { to: 462, max: 70, key: 'bend70' }, { to: 775, max: 100, key: 'country' }, { to: 1390, max: 50, key: 'town', town: 1 }, { to: 1588, max: 30, key: 'zone', town: 1 }, { to: 1656, max: 7, key: 'play', town: 1 }, { to: 1732, max: 30, key: 'zone', town: 1 }, { to: 2094, max: 50, key: 'town', town: 1 }, { to: 9999, max: 100, key: 'country' }],
+    cards: [['light', 1135]],
     tasks: [[880, 'Drive to Neustadt', 'You need two coffees at Café Sonne.'], [1240, 'Take Mia to the station', 'Drop her off quickly.'], [1880, 'Take Mia to the station', 'Drop her off quickly.'], [9999, 'Leave town', 'Follow the road to your destination.']],
     sits: [
-      { t: 'tip', s: 25, title: 'Country road', txt: 'No sign, but there is still a limit: 100 km/h.' },
+      { t: 'tip', s: 25, sign: 'l100', title: 'Country road', txt: 'No sign, but there is still a limit: 100 km/h.' },
       { t: 'tractor', key: 'noover', sign: 'noover', s: 535, a: 500, b: 706, off: 722, ok: ['Patience with the tractor', 'You waited for the end of the overtaking ban.'], bad: ['You overtook the tractor', 'You passed it between the two overtaking signs.', 'The ban also covers slow tractors, unless a plate allows it. It ends at the crossed-out sign.', 70, 1] },
       { t: 'yield', key: 'zebra', sign: 'zebra', line: 853, at: 860, from: 5.3, hold: 4.4, to: -6, clear: -.4, v: 1.5, who: ['person', '#b3202a'], ok: ['Zebra crossing', 'You stopped and let the pedestrian cross.'], bad: ['You cut off a pedestrian', 'Someone wanted to cross and you did not let them.', 'At a zebra crossing you slow down and wait for anyone who wants to cross.', 80, 1] },
       { t: 'park', key: 'coffee', sign: 'disc', a: 940, b: 1080, task: ['Get the coffee', 'It takes 20 minutes. Park at the right-hand kerb near Café Sonne, where you may.'], label: 'Park and get the coffee', black: '20 minutes later', mins: 20,
@@ -42,7 +43,7 @@ const Levels = (() => {
           { a: 1034, sign: 'disc', ask: { title: 'Set your parking disc', txt: c => `It is ${hm(c)}. The coffee takes 20 minutes. What do you put behind the windscreen?`, opts: c => [hm(nextHalf(c) - 30), hm(c), hm(nextHalf(c)), hm(nextHalf(c) + 30), 'Nothing, it is only 20 minutes'], right: 2,
             ok: c => ['Coffee, legally', `You found the disc bays and set the disc to ${hm(nextHalf(c))}, the next half hour after ${hm(c)}.`], bad: c => ['A ticket on the windscreen', 'Your parking disc was missing or set wrong.', `Always set the next half hour after you arrive. At ${hm(c)} that is ${hm(nextHalf(c))}.`, 20] } }] },
       { t: 'light', key: 'light', sign: 'light', line: 1224, j: 0, mode: 'normal', phone: 1, red: 9 },
-      { t: 'tip', s: 1440, title: 'A junction without signs', txt: 'So who goes first here? Look to the right.' },
+      { t: 'tip', s: 1440, sign: 'right', title: 'A junction without signs', txt: 'So who goes first here? Look to the right.' },
       { t: 'yield', key: 'rvl', sign: 'right', line: 1484.5, j: 1, off: 1.8, from: 46, hold: 10, to: -80, clear: -3, v: 8, who: ['car', '#c1392b'], ok: ['No signs? Right before left', 'There was no sign, so you let the car from the right go first.'], bad: ['You took someone’s right of way', 'A car came from the right and had to brake for you.', 'No signs at a junction means the car from the right goes first.', 100, 1] },
       { t: 'yield', key: 'child', sign: 'kid', line: 1622, at: 1625, from: 6, hold: 6, to: -6, clear: -1.5, v: 2.1, always: 1, who: ['child'], ok: ['Ball, then child', 'You waited until the child was off the road.'], bad: ['A child had to jump back', 'You did not stop when the child ran after the ball.', 'In a play street children may play on the road, and you wait for them.', 60, 1] },
       { t: 'yield', key: 'stop', sign: 'stop', line: 1822, j: 2, off: -1.8, from: -46, hold: -11, to: 80, clear: 5, v: 8, who: ['car', '#2e5f7d'], full: 1, ok: ['A real stop', 'Your wheels stood still at the line, and the crossing car went first.'], roll: ['A rolling stop', 'You slowed down, but the wheels never stood still at the line.', 'Stop means zero, even when the road is empty.', 10], bad: ['You pulled out in front of a car', 'You did not let the crossing car pass at the stop sign.', 'Stop at the line until the wheels stand still, then give way.', 70, 1] },
@@ -62,6 +63,7 @@ const Levels = (() => {
     marks: [['church', 480]], keep: [[465, 495, -1]], oncoming: [[1350, 1700]],
     signs: [['drive', 20], ['prio', 78], ['bend', 212], ['eprio', 345], ['right', 385], ['prio1', 492], ['give', 755], ['ring', 981], ['etown', 1082], ['wait', 1150], ['first', 1278]],
     limits: [{ to: 1082, max: 50, key: 'town', town: 1 }, { to: 9999, max: 100, key: 'country' }],
+    cards: [['flash', 680], ['cop', 795]],
     tasks: [[28, 'Leave the car park', 'Turn right onto the road.'], [280, 'Follow the priority road', 'It bends to the left at the next junction.'], [960, 'Drive through town', 'Look at the signs and decide who goes first.'], [1035, 'Roundabout, second exit', 'Straight on.'], [9999, 'Leave town', 'Two narrow places are coming up.']],
     sits: [
       { t: 'yield', key: 'drive', sign: 'drive', line: 32, j: 0, off: -1.8, from: -46, hold: -13, to: 80, clear: 5, v: 9, who: ['car', '#2e5f7d'], ok: ['Out of the car park', 'You waited for the traffic before pulling out.'], bad: ['You pulled out in front of a car', 'You came out of the car park without waiting.', 'Coming out of a car park, a driveway or over a lowered kerb, you wait for everyone.', 30] },
@@ -92,6 +94,7 @@ const Levels = (() => {
     oncoming: [],
     signs: [['umwelt', 62], ['must', 279], ['anl', 664], ['bus', 776], ['bike', 1080]],
     limits: [{ to: 1080, max: 50, key: 'town', town: 1 }, { to: 1275, max: 30, key: 'bike', town: 1 }, { to: 9999, max: 50, key: 'town', town: 1 }],
+    cards: [['gplate', 445], ['light', 893], ['garrow', 1195], ['busstop', 1291]],
     tasks: [[640, 'Bring a parcel to Oma', 'She lives in Lindenweg. The sat-nav has not been updated for years.'], [760, 'Lindenweg', 'You drop the parcel in passing. Oma waves.'], [9999, 'Drive home', 'Trust the signs, not the sat-nav.']],
     sits: [
       { t: 'ask', key: 'umwelt', sign: 'umwelt', s: 40, title: 'Low-emission zone ahead', txt: 'You are driving a foreign rental car and there is no sticker on the windscreen. What now?', opts: ['Drive in, foreign cars are exempt', 'Buy a green sticker first', 'Drive in, it is only a short trip'], right: 1, ok: ['The green sticker', 'You got a sticker before driving in.'], bad: ['No sticker', 'You drove into the low-emission zone without a sticker.', 'You need the right sticker, usually green. Foreign cars too.', 100] },
@@ -118,6 +121,7 @@ const Levels = (() => {
     rain: [1000, 2650], fog: [2700, 3090],
     signs: [['kraft', 110], ['auto', 430], ['adv', 520], ['danger', 1130], ['wet', 1190], ['eall', 1560], ['works', 2050], ['l80', 2110], ['zip', 2230], ['eall', 2610]],
     limits: [{ to: 420, max: 100, key: 'kraft' }, { to: 1190, max: 999, key: 'free' }, { to: 1560, max: 100, key: 'wet' }, { to: 2110, max: 999, key: 'free' }, { to: 2610, max: 80, key: 'works' }, { to: 2770, max: 999, key: 'free' }, { to: 3060, max: 50, key: 'fog' }, { to: 9999, max: 999, key: 'free' }],
+    cards: [['leftonly', 600], ['fog', 2705]],
     tasks: [[430, 'Drive to the Autobahn', 'Mia wants to be in Munich tonight.'], [1000, 'Drive to Munich', 'Overtake where you may.'], [1850, 'Drive to Munich', 'It has started to rain.'], [2100, 'Traffic jam', 'Think of who else needs to get through.'], [2600, 'Roadworks', 'The right lane ends.'], [9999, 'Almost there', 'Your exit is coming up.']],
     sits: [
       { t: 'ask', key: 'drink', sign: 'drink', s: 13, title: 'Before you start', txt: 'You passed your test last year. At lunch you had two beers. You feel fine. What do you do?', opts: ['Drive. Under 0.5 is legal', 'Drink a coffee and drive', 'Let Mia drive the first part'], right: 2, ok: ['Zero in the first two years', 'Mia took the wheel until you were sober again.'], bad: ['Alcohol in your first two years', 'You drove after two beers.', 'The limit is 0.5, but zero if you are under 21 or in your first two years. From 0.5 on it is €500, 2 points and a month without a licence. Below that, new drivers still pay €250 and get a point.', 250, 1] },
