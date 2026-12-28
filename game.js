@@ -336,7 +336,7 @@
     if (shownTask !== th) { shownTask = th; $('task').innerHTML = th; }
     const sum = fines(); if (sum !== shownFines) {
       const f = $('fines'), up = shownFines < 0 ? 0 : sum - shownFines; f.innerHTML = `<span>Fines</span><b>${euro(sum)}</b>${up > 0 ? `<i>+${euro(up)}</i>` : ''}`; f.classList.toggle('some', sum > 0);
-      f.classList.remove('up'); if (up > 0) { f.offsetWidth; f.classList.add('up'); }
+      f.classList.remove('up'); if (up > 0) { f.offsetWidth; f.classList.add('up'); cash(); }
       shownFines = sum;
     }
     // the sign that matters now: the arms of a junction, the kerb zone you are in, or the next sign ahead
@@ -391,6 +391,10 @@
   let ac, osc, og;
   function audio() { if (ac) return; try { ac = new (window.AudioContext || webkitAudioContext)(); osc = ac.createOscillator(); osc.type = 'sawtooth'; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260; og = ac.createGain(); og.gain.value = 0; osc.connect(f).connect(og).connect(ac.destination); osc.start(); } catch { ac = null; } }
   function hum(on) { if (ac && og) { const v = Math.abs(G.v); osc.frequency.setTargetAtTime(38 + v % 9 * 5 + v * 1.6, ac.currentTime, .08); og.gain.setTargetAtTime(on && sound ? .05 + (keys.up ? .03 : 0) : 0, ac.currentTime, .1); } }
+  function tone(f, at, len, vol) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, ac.currentTime); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len); }
+  // A till: two short clicks of the drawer, then the bell. It waits for the mistake sound to end.
+  let rang = -9;
+  function cash() { if (!ac || !sound || ac.currentTime - rang < 1.2) return; rang = ac.currentTime; for (const [f, at, len, vol] of [[240, .4, .05, .16], [330, .47, .05, .16], [1976, .55, .5, .1], [2637, .62, .8, .1]]) tone(f, at, len, vol); }
   function beep(f, len, vol) { if (!ac || !sound) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(vol, ac.currentTime); g.gain.linearRampToValueAtTime(0, ac.currentTime + len); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + len); }
 
   // ---------- booklet and menu ----------
