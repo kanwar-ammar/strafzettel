@@ -51,7 +51,7 @@
   function result(st, c, [t, what, rule, fine = 0, pts = 0, ban = 0]) {
     if (G.res[c.key]) return;
     G.res[c.key] = { st, sign: c.sign, t, what, rule, fine, pts, ban, s: G.s };
-    if (st === 'bad') flash();
+    if (st === 'bad') flash(); if (st === 'ok') cheer();
     if (learn() && st !== 'ok') card({ sign: c.sign, title: t, txt: `${what} ${rule || ''}`, cls: st, cost: st === 'bad' ? `${euro(fine)}${pts ? `, ${pts} point${pts > 1 ? 's' : ''}` : ''}${ban ? `, ${ban}-month driving ban` : ''}` : '' });
     else if (learn() || st === 'miss') toast(st, t, what, 3.5);
   }
@@ -395,6 +395,8 @@
   // A till: two short clicks of the drawer, then the bell. It waits for the mistake sound to end.
   let rang = -9;
   function cash() { if (!ac || !sound || ac.currentTime - rang < 1.2) return; rang = ac.currentTime; for (const [f, at, len, vol] of [[240, .4, .05, .16], [330, .47, .05, .16], [1976, .55, .5, .1], [2637, .62, .8, .1]]) tone(f, at, len, vol); }
+  let cheered = -9;
+  function cheer() { if (!ac || !sound || ac.currentTime - cheered < .6) return; cheered = ac.currentTime; [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .09, i === 3 ? .5 : .2, .11)); }
   function beep(f, len, vol) { if (!ac || !sound) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(vol, ac.currentTime); g.gain.linearRampToValueAtTime(0, ac.currentTime + len); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + len); }
 
   // ---------- booklet and menu ----------
