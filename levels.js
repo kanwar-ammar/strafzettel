@@ -181,5 +181,15 @@ const Levels = (() => {
 
   const LIST = [errands, first, city, autobahn, park];
 
-  return { LIST, SPEED, hm };
+  // The booklet. Every sign says in which drive you meet it.
+  const BOOK = [
+    ['Who goes first?', ['stop', 'give', 'prio', 'eprio', 'prio1', 'right', 'bend', 'ring', 'zebra', 'wait', 'first', 'drive', 'light', 'flash', 'gplate', 'garrow', 'cop']],
+    ['How fast?', ['town', 'etown', 'l100', 'l70', 'e70', 'l80', 'eall', 'wet', 'z30', 'ez30', 'play', 'eplay', 'kraft', 'auto', 'adv', 'fog']],
+    ['What is not allowed', ['noentry', 'closed', 'anl', 'noover', 'eover', 'must', 'oneway', 'dead', 'ped', 'bus', 'bike', 'umwelt', 'danger', 'works', 't30']],
+    ['What surprises visitors', ['phone', 'drink', 'busstop', 'lane', 'zip', 'leftonly', 'kid']],
+    ['Can I park here?', ['stopno', 'no2', 'no1', 'tue', 'disc', 'sun', 'ticket', 'half', 'ban1', 'ban2', 'ban3', 'pzone', 'epzone', 'z5', 'baysign']],
+    ['Special parking', ['resi', 'ecar', 'taxi', 'fire', 'garage', 'pay', 'paid', 'meet']]
+  ];
+  const where = id => LIST.map((l, i) => [i + 1, l]).filter(([, l]) => l.signs.some(s => s[0] === id) || l.limits.some(m => SPEED[m.key]?.sign === id) || l.sits.some(c => c.sign === id || c.book?.includes(id) || (c.phone && id === 'phone') || Object.values(c.opts && !Array.isArray(c.opts) ? c.opts : {}).some(o => o.sign === id) || c.zones?.some(z => z.sign === id))).map(([i]) => i);
+  return { LIST, SPEED, BOOK, where, hm };
 })();

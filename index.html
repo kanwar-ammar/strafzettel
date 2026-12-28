@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Strafzettel driving game</title>
-<meta name="description" content="A small 3D driving game for learning German road rules. Five drives cover priority, city, Autobahn and parking rules. At the end a report lists every rule broken with its fine in euros, points and driving bans. Low-poly autumn look with yellow town signs. Also: driving licence practice, traffic sign trainer, driving simulator.">
+<meta name="description" content="A small 3D driving game for learning German road rules. Learn mode opens a booklet of all signs, then five drives cover priority, city, Autobahn and parking rules. At the end a report lists every rule broken with its fine in euros, points and driving bans. Low-poly autumn look with yellow town signs. Also: driving licence practice, traffic sign trainer, driving simulator.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Familjen+Grotesk:wght@400;600&display=swap">
 <style>
 :root{color-scheme:light;--y:#ffcc00;--k:#141414;--w:#fffdf6;--r:#c1121c;--g:#1f7a4c;--b:#1259a8;--d:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif}
@@ -100,7 +100,15 @@ body.touch #tools{top:auto;bottom:112px}body.touch #act{bottom:172px}body.touch 
 #menu{position:fixed;inset:0;overflow:auto;background:var(--y)}#menu .in{max-width:820px;padding-top:clamp(20px,5vw,48px)}#menu h1{font-size:clamp(34px,7vw,52px);line-height:1.05}#menu p{margin-top:8px;font-size:17px}
 #menu ol{list-style:none;padding:0;margin:20px 0;display:grid;gap:10px}#menu li button{width:100%;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;text-align:left;padding:12px 16px 12px 10px;font-size:23px}#menu li button:hover{background:var(--k);color:#fff}
 #menu .no{font-size:36px;text-align:center}#menu small{display:block;font:400 15px/1.35 "Familjen Grotesk",system-ui,sans-serif}#menu .best{font-size:16px;font-weight:600}
-@media(max-width:620px){#dash #il,#dash #ir{width:38px}#dash{gap:8px!important;padding:6px 8px!important}#close:has(.arms){width:150px}#close figure{width:46px}#close .arms{gap:4px}#close .arms svg{width:44px}#close figcaption{font-size:13px}#menu li button{grid-template-columns:38px minmax(0,1fr);font-size:20px}#menu .best{grid-column:2}#ask .q svg{width:62px}#tools button{padding:6px 9px}}
+#book{position:fixed;inset:0;background:var(--k);display:flex;flex-direction:column}
+.pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}.pages:focus-visible{outline:0}
+.pages section{flex:0 0 100%;overflow-y:auto;scroll-snap-align:start;background:var(--w);padding:clamp(18px,4vw,40px) max(16px,calc(50vw - 520px));border-right:3px solid var(--k)}
+.pages h2{font-size:clamp(30px,6vw,46px);line-height:1.05;margin-bottom:16px}.pages .lead{font-size:18px;max-width:60ch;margin-bottom:12px}
+.pages ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:0 28px}.pages li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:16px;padding:14px 0;border-top:1.5px solid #ddd6c2;align-items:start}.pages li svg{width:76px;height:auto;max-height:150px}.pages li b{font-size:20px;line-height:1.15;display:block}.pages li i{font-style:normal;color:#5a564b;font-size:14px;overflow-wrap:anywhere}.pages li p{font-size:16px;line-height:1.4}.pages li small{font-size:14px;color:var(--b);font-weight:600}
+.pages .cover{background:var(--y)}.fan{display:flex;gap:clamp(8px,2vw,22px);margin-top:28px;align-items:center}.fan svg{width:min(18%,150px);height:auto}
+.pages dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:0 28px;margin:0 0 20px}.pages dl div{display:grid;grid-template-columns:1fr 1.3fr;gap:12px;padding:9px 0;border-top:1.5px solid #ddd6c2}.pages dt{font:700 19px var(--d)}.pages dd{margin:0}
+#book nav{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 16px;color:#fff}#book nav span{min-width:62px;text-align:center;font:600 17px var(--d)}#book nav .go{margin-left:auto;background:var(--y);color:var(--k)}#book nav button:disabled{opacity:.35;pointer-events:none}
+@media(max-width:620px){#dash #il,#dash #ir{width:38px}#dash{gap:8px!important;padding:6px 8px!important}#close:has(.arms){width:150px}#close figure{width:46px}#close .arms{gap:4px}#close .arms svg{width:44px}#close figcaption{font-size:13px}#menu li button{grid-template-columns:38px minmax(0,1fr);font-size:20px}#menu .best{grid-column:2}#ask .q svg{width:62px}#book nav button{font-size:16px;padding:6px 12px}#tools button{padding:6px 9px}}
 @media(prefers-reduced-motion:reduce){#phone,#flash.on{animation:none}}
 </style></head><body>
 <canvas id="c" aria-label="View of the road from behind your car"></canvas>
@@ -118,12 +126,13 @@ body.touch #tools{top:auto;bottom:112px}body.touch #act{bottom:172px}body.touch 
   <h1>Strafzettel</h1>
   <p>Drive through Germany and follow the signs. There are five short drives. At the end of each, a report tells you what your mistakes would have cost.</p>
   <div class="modes">
-    <button id="mlearn" class="go" disabled>Learn<small>Every sign is explained on the road.</small></button>
+    <button id="mlearn" class="go" disabled>Learn<small>Starts with a booklet of all the signs. Then each one is explained again on the road.</small></button>
     <button id="mtest" disabled>Test<small>No explanations and no limit on the dashboard. Everything comes out in the report.</small></button>
   </div>
   <p class="keys"><span><kbd>↑</kbd> gas</span><span><kbd>↓</kbd> brake, hold to reverse</span><span><kbd>←</kbd> <kbd>→</kbd> steer</span><span><kbd>Q</kbd> <kbd>E</kbd> indicate</span><span><kbd>Enter</kbd> park</span></p>
   <p id="load" style="font-size:15px">Building the town…</p>
 </div></div>
+<div id="book" hidden></div>
 <div id="menu" hidden></div>
 <div id="ask" hidden></div>
 <div id="report" hidden></div>

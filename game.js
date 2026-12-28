@@ -1,6 +1,6 @@
-// Driving, rules and the final report. The drives themselves are in levels.js.
+// Driving, rules, the booklet and the final report. The drives themselves are in levels.js.
 {
-  const $ = id => document.getElementById(id), T = THREE, W = World, KMH = 3.6, { LIST, SPEED, hm } = Levels;
+  const $ = id => document.getElementById(id), T = THREE, W = World, KMH = 3.6, { LIST, SPEED, BOOK, where, hm } = Levels;
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
   // ---------- speeding fines (checked December 2026) ----------
@@ -345,11 +345,11 @@
     const nx = LIST[LIST.indexOf(L) + 1];
     $('report').innerHTML = `<div class="head"><div class="in"><h1>${title}</h1><p>Drive ${LIST.indexOf(L) + 1}, “${L.name}”: ${text}</p><div class="nums"><div><b>${euro(eur)}</b><span>in fines</span></div><div><b>${B.length}</b><span>${B.length === 1 ? 'rule' : 'rules'} broken</span></div><div><b>${pts}</b><span>${pts === 1 ? 'point' : 'points'} in Flensburg</span></div><div><b>${ban ? ban + (ban > 1 ? ' months' : ' month') : 'None'}</b><span>driving ban</span></div></div></div></div>
       <div class="in">${map}${B.length ? `<h2>What it cost you</h2>${B.map(ev).join('')}` : ''}${nt.length ? `<h2>Worth knowing, no fine</h2>${nt.map(r => ev(r)).join('')}` : ''}${ok.length ? `<h2>What you got right</h2><div class="good">${ok.map(r => ev(r)).join('')}</div>` : ''}</div>
-      <div class="foot"><div class="in"><div>${nx ? `<button id="next">Next drive: ${nx.name}</button>` : ''}<button id="again">Drive this again</button><button id="menu2">All drives</button></div>
+      <div class="foot"><div class="in"><div>${nx ? `<button id="next">Next drive: ${nx.name}</button>` : ''}<button id="again">Drive this again</button><button id="menu2">All drives</button><button id="book2">Open the booklet</button></div>
       <p>This assumes you were caught every single time.${big ? ` Each fine of €60 or more also brings €28.50 in fees, so add ${euro(big * 28.5)}.` : ''}${pts ? ' In your probation period, an offence with a point usually also means a seminar and two more years of probation.' : ''}</p>
       <p>Fines checked in December 2026 against the <a href="https://www.gesetze-im-internet.de/bkatv_2013/BJNR049800013.html">federal catalogue of fines</a>, the <a href="https://wirtschaft.hessen.de/sites/wirtschaft.hessen.de/files/2025-12/bussgeldkatalog_2025.pdf">Hessen catalogue</a>, the <a href="https://www.adac.de/verkehr/recht/bussgeld-punkte/blitzer-kosten/">ADAC speeding table</a> and <a href="https://www.bussgeldkatalog.org/strassenbenutzung">bussgeldkatalog.org</a>. Signs are simplified. A learning aid, not legal advice.</p></div></div>`;
     $('hud').hidden = true; $('report').hidden = false; $('report').scrollTop = 0; hum(0); Game.last = { eur, pts, ban, res: G.res };
-    if (nx) $('next').onclick = () => begin(LIST.indexOf(nx)); $('again').onclick = () => begin(LIST.indexOf(L)); $('menu2').onclick = menu;
+    if (nx) $('next').onclick = () => begin(LIST.indexOf(nx)); $('again').onclick = () => begin(LIST.indexOf(L)); $('menu2').onclick = menu; $('book2').onclick = () => { mode = 'learn'; booklet(); };
   }
 
   // ---------- sound ----------
@@ -358,12 +358,29 @@
   function hum(on) { if (ac && og) { const v = Math.abs(G.v); osc.frequency.setTargetAtTime(38 + v % 9 * 5 + v * 1.6, ac.currentTime, .08); og.gain.setTargetAtTime(on && sound ? .05 + (keys.up ? .03 : 0) : 0, ac.currentTime, .1); } }
   function beep(f, len, vol) { if (!ac || !sound) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(vol, ac.currentTime); g.gain.linearRampToValueAtTime(0, ac.currentTime + len); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + len); }
 
-  // ---------- menu ----------
-  const show = id => { for (const k of ['start', 'menu', 'report', 'hud']) $(k).hidden = k !== id; };
+  // ---------- booklet and menu ----------
+  const show = id => { for (const k of ['start', 'book', 'menu', 'report', 'hud']) $(k).hidden = k !== id; };
+  const RULES = [
+    ['Read any sign in one second', [['right', 'Triangle', 'Watch out, danger ahead.'], ['closed', 'Red ring', 'Not allowed.'], ['must', 'Blue and round', 'You must do this.'], ['auto', 'Blue and square', 'Information for you.'], ['prio', 'Yellow diamond', 'You have priority.'], ['town', 'Yellow and wide', 'A town. It sets your speed.']]],
+    ['Who beats whom?', [['cop', 'First, a police officer', 'Beats everything.'], ['light', 'Second, traffic lights', 'They beat signs. Lights off, or flashing yellow? Follow the signs.'], ['give', 'Third, signs', 'They beat the basic rule.'], ['right', 'Last, the basic rule', 'Nothing there? The car from the right goes first.']]]];
+  const WORDS = [['werktags', 'Monday to Saturday'], ['frei', 'allowed, exempt'], ['Anlieger frei', 'residents and their visitors'], ['Bewohner', 'residents with a permit'], ['Parkschein', 'parking ticket, you pay'], ['Parkscheibe', 'parking disc, free'], ['Lieferverkehr', 'deliveries'], ['ausgenommen', 'except'], ['nur', 'only'], ['bei Nässe', 'when the road is wet'], ['Anfang / Ende', 'start / end'], ['Std. / h', 'hours / o’clock']];
+  function booklet() {
+    const page = (t, body, cls = '') => `<section class="${cls}" aria-label="${t}"><h2>${t}</h2>${body}</section>`, item = (id, t, de, x, dr) => `<li>${Signs.svg(id)}<div><b>${t}</b>${de ? `<i lang="de">${de}</i>` : ''}<p>${x}</p>${dr ? `<small>${dr}</small>` : ''}</div></li>`;
+    const pages = [page('Your sign booklet', `<p class="lead">These are the signs and rules you need, with what they mean. Leaf through them first.</p><p class="lead"><strong>You don’t have to learn them by heart.</strong> You will meet every one of them on the road and learn it by driving. Each sign says in which drive you will come across it.</p><div class="fan">${['prio', 'stop', 'z30', 'no2', 'auto'].map(k => Signs.svg(k)).join('')}</div>`, 'cover'),
+      ...RULES.map(([t, r]) => page(t, `<ul>${r.map(([id, a, b]) => item(id, a, '', b)).join('')}</ul>`)),
+      ...BOOK.map(([t, ids]) => page(t, `<ul>${ids.map(id => { const S = Signs.S[id], w = where(id); return item(id, S.en, S.de, S.txt, `You’ll meet it in ${w.length > 1 ? 'drives' : 'drive'} ${w.join(' and ')}`); }).join('')}</ul>`)),
+      page('The words on the white plates', `<dl>${WORDS.map(([a, b]) => `<div><dt lang="de">${a}</dt><dd>${b}</dd></div>`).join('')}</dl><p class="lead"><strong>Parking disc:</strong> always set the next half hour. Arrive at 10:05 and you set it to 10:30. Two hours allowed means you leave by 12:30.</p>`)];
+    $('book').innerHTML = `<div class="pages" id="pages" tabindex="0">${pages.join('')}</div><nav><button id="bp" aria-label="Previous page">Back</button><span id="bn"></span><button id="bx">Next page</button><button id="bgo" class="go">Choose a drive</button></nav>`;
+    show('book'); const pg = $('pages'), n = pages.length; let at = 0;
+    const go = i => { at = clamp(i, 0, n - 1); pg.scrollTo({ left: at * pg.clientWidth, behavior: calm ? 'auto' : 'smooth' }); mark(); }, mark = () => { $('bn').textContent = `${at + 1} of ${n}`; $('bp').disabled = !at; $('bx').disabled = at === n - 1; };
+    pg.onscroll = () => { const i = Math.round(pg.scrollLeft / pg.clientWidth); if (i !== at) { clearTimeout(pg.t); pg.t = setTimeout(() => { at = Math.round(pg.scrollLeft / pg.clientWidth); mark(); }, 120); } };
+    pg.onkeydown = e => { if (e.key === 'ArrowRight') { go(at + 1); e.preventDefault(); } if (e.key === 'ArrowLeft') { go(at - 1); e.preventDefault(); } };
+    $('bp').onclick = () => go(at - 1); $('bx').onclick = () => go(at + 1); $('bgo').onclick = menu; mark(); pg.focus({ preventScroll: true });
+  }
   function menu() {
     const sv = store.get(), S = l => [...new Set([...l.signs.map(x => x[0]), ...l.sits.map(c => c.sign)].filter(Boolean))].length;
-    $('menu').innerHTML = `<div class="in"><h1>Choose a drive</h1><p>${learn() ? 'Learn mode: signs are explained on the way.' : 'Test mode: no explanations until the report.'}</p><ol>${LIST.map((l, i) => `<li><button data-i="${i}"><span class="no">${i + 1}</span><span><b>${l.name}</b><small>${l.about}</small></span><span class="best">${sv[l.id] ? `Best: ${euro(sv[l.id].eur)}` : `${S(l)} signs`}</span></button></li>`).join('')}</ol><p><button id="mb">Back</button></p></div>`;
-    show('menu'); $('menu').scrollTop = 0; $('menu').querySelector('ol').onclick = e => { const b = e.target.closest('button'); if (b) begin(+b.dataset.i); }; $('mb').onclick = () => show('start');
+    $('menu').innerHTML = `<div class="in"><h1>Choose a drive</h1><p>${learn() ? 'Learn mode: signs are explained on the way.' : 'Test mode: no explanations until the report.'} Together the five drives cover the whole booklet.</p><ol>${LIST.map((l, i) => `<li><button data-i="${i}"><span class="no">${i + 1}</span><span><b>${l.name}</b><small>${l.about}</small></span><span class="best">${sv[l.id] ? `Best: ${euro(sv[l.id].eur)}` : `${S(l)} signs`}</span></button></li>`).join('')}</ol><p><button id="mb">${learn() ? 'Back to the booklet' : 'Back'}</button></p></div>`;
+    show('menu'); $('menu').scrollTop = 0; $('menu').querySelector('ol').onclick = e => { const b = e.target.closest('button'); if (b) begin(+b.dataset.i); }; $('mb').onclick = () => learn() ? booklet() : show('start');
   }
 
   // ---------- input ----------
@@ -383,7 +400,7 @@
   $('pr').onclick = readPhone; $('pn').onclick = noPhone;
 
   function begin(i, m) { if (m) mode = m; reset(LIST[i], 1); keys = {}; pause(false); shown = '-'; shownTask = ''; phone(0); show('hud'); document.activeElement?.blur?.(); }
-  $('mlearn').onclick = () => { mode = 'learn'; menu(); }; $('mtest').onclick = () => { mode = 'test'; menu(); };
+  $('mlearn').onclick = () => { mode = 'learn'; booklet(); }; $('mtest').onclick = () => { mode = 'test'; menu(); };
 
   // ---------- loop ----------
   function tick(dt) {
@@ -393,11 +410,11 @@
   let then = 0, idle = 0;
   function frame(now) {
     requestAnimationFrame(frame); const dt = Math.min(.1, (now - then) / 1000 || 0); then = now;
-    if (Game.manual || !$('report').hidden || !$('menu').hidden) return;
+    if (Game.manual || !$('report').hidden || !$('book').hidden || !$('menu').hidden) return;
     tick(dt); if (!G.on) { idle += calm ? 0 : dt; G.s = 820 + Math.sin(idle * .08) * 26; }
     pose(paused || G.busy ? 0 : dt); hum(G.on && !paused && !G.busy); ren.render(scene, cam);
   }
-  var Game = window.Game = { get G() { return G; }, get L() { return L; }, get acts() { return acts; }, get keys() { return keys; }, tick, pose, begin, finish, menu, draw() { pose(0); ren.render(scene, cam); }, info: () => ren.info.render };
+  var Game = window.Game = { get G() { return G; }, get L() { return L; }, get acts() { return acts; }, get keys() { return keys; }, tick, pose, begin, finish, booklet, menu, draw() { pose(0); ren.render(scene, cam); }, info: () => ren.info.render };
   reset(LIST[0], 0); G.s = 820; pose(0); ren.render(scene, cam);
   $('load').hidden = true; $('mlearn').disabled = $('mtest').disabled = false;
   requestAnimationFrame(frame);
